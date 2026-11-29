@@ -248,7 +248,7 @@ openssl req -x509 -nodes -days 365 \
 
 > **Note:** TLS clients validate the server name against the certificate's `subjectAltName`. If clients connect using a different host name or IP address, add it to the `subjectAltName` list (for example, `DNS:localhost,IP:127.0.0.1,DNS:<server-hostname>`).
 
-Create `triton.conf` in the same directory to expose dedicated SSL ports for Triton and MLflow:
+Create `triton_nginx.conf` in the same directory to expose dedicated SSL ports for Triton and MLflow:
 
 ```nginx
 # Triton HTTPS Reverse Proxy (Port 443 -> 8000)
@@ -290,7 +290,7 @@ podman exec -u 0 triton_mlflow mkdir -p /etc/nginx/conf.d
 Copy the configuration and certificate files:
 
 ```bash
-podman cp triton.conf triton_mlflow:/etc/nginx/conf.d/triton.conf
+podman cp triton_nginx.conf triton_mlflow:/etc/nginx/conf.d/triton_nginx.conf
 podman cp cert.crt triton_mlflow:/etc/nginx/ssl/cert.crt
 podman cp cert.key triton_mlflow:/etc/nginx/ssl/cert.key
 ```
@@ -749,8 +749,7 @@ Clients request XAI tensors by name in the `outputs` block of the inference requ
 
 #### Notes
 
-- Input must have data type `TYPE_FP32`. Other input types are not supported for XAI.
-- There is no background/reference dataset cache. Each inference request uses the current batch as its own background. Single-sample batches (N=1) fall back to a zero-vector reference, which may reduce SHAP accuracy.
+- Input must have a numerical data type. Text/string data types are not supported.
 
 
 ## Snap ML C++ Backend <a id="snapml-cpp-backend"></a>
@@ -1448,7 +1447,7 @@ Note:
 
 ### SHAP and LIME Explainability (PyTorch Backend)
 
-The PyTorch backend integrates SHAP and LIME explanations via the `shap` and `lime` Python packages (`shap==0.52.0` and `lime==0.2.0.1`, both pre-installed in the container image). If either is absent, the model fails to load.
+The PyTorch backend integrates SHAP and LIME explanations via the `shap` and `lime` Python packages. If either is absent, the model fails to load.
 
 > **TorchScript models** (`model.pt` only, no `model.py`) are fully supported. The backend loads the TorchScript file directly and applies SHAP and LIME without requiring any user-written Python model code.
 
@@ -1482,16 +1481,6 @@ If `COMPUTE_SHAP=true` is set but no output tensor named `shap_values` (or the c
 #### Output tensor specification
 
 XAI output tensors must be declared as `TYPE_FP64` in `config.pbtxt`. Their shape is `[-1, n_features]` where `n_features` is the number of elements in the (flattened) first input tensor.
-
-#### Required dependencies
-
-The `shap` (`==0.52.0`) and `lime` (`==0.2.0.1`) packages are pre-installed in the container image. No manual installation is needed. If you are building a custom image, install the same pinned versions:
-
-```bash
-pip install shap==0.52.0 lime==0.2.0.1
-```
-
-The backend imports both packages at model load time. If either is missing, the model fails to initialize with a clear error message indicating which package is absent.
 
 #### Example config.pbtxt with SHAP and LIME enabled
 
@@ -1557,7 +1546,6 @@ XAI output tensors can appear at any position in `config.pbtxt`'s `output` list.
 - Only numeric input types are supported. If the first input tensor has data type `TYPE_STRING`, both XAI flags are cleared before inference. Because the declared XAI output slots are never filled, the response tensor count would not match `config.pbtxt` and the request fails. Do not set `COMPUTE_SHAP` or `COMPUTE_LIME` for models whose first input is `TYPE_STRING`.
 - For batched inference, the batch is gathered before XAI computation. SHAP uses the full batch as the background dataset; the target class is fixed to the argmax of the **first** sample in the batch.
 - XAI is not supported for HuggingFace models with tokenized string inputs (`tokenizer_instance_name` set and `TYPE_STRING` inputs).
-- `shap` and `lime` must be pre-installed. The model load fails with a clear error if either package is missing.
 
 
 # Triton Model Analyzer<a id="triton-model-analyzer"></a>
@@ -1851,12 +1839,14 @@ documentation website link
 
 ## MLflow APIs <a id="tis-mlflow-restapi"></a>
 
-IBM Z Accelerated for NVIDIA Triton Inference Server exposes two custom HTTP endpoints. These endpoints are registered by the Triton HTTP server's C++ layer and are available whenever the `mlflow_model` adapter is loaded.
+IBM Z Accelerated for NVIDIA Triton Inference Server exposes two custom HTTP endpoints.
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/v2/mlflow_deploy` | `POST` | Model deployment lifecycle — create, update, delete, list, get, predict |
-| `/v2/mlflow_monitor` | `POST` | Inference statistics monitoring — start, stop, list watchers |
+| `/v2/mlflow_deploy` | `POST` | Model deployment lifecycle — create, update, delete, predict |
+| `/v2/mlflow_deploy` | `GET` | Model deployment queries — list, get |
+| `/v2/mlflow_monitor` | `POST` | Inference statistics monitoring — start, stop |
+| `/v2/mlflow_monitor` | `GET` | Inference statistics monitoring — list watchers |
 
 Both endpoints accept a JSON body with an `"operation"` field and return a plain JSON response (the KServe v2 envelope is stripped by the HTTP layer). They are available on the same HTTP port as the standard Triton inference endpoint (default `8000`).
 
@@ -1864,39 +1854,22 @@ For full request/response schemas, supported operations, and usage examples, see
 
 # MLflow Integration <a id="mlflow-integration"></a>
 
-IBM Z Accelerated for NVIDIA Triton Inference Server includes an MLflow integration that enables model deployment lifecycle management and inference statistics monitoring through custom HTTP APIs.
+IBM Z Accelerated for NVIDIA Triton Inference Server includes an MLflow integration that provides three features:
 
-## Architecture Overview
-
-The MLflow integration consists of three components:
-
-1. **mlflow-triton plugin** (`mlflow_triton.deployments.TritonPlugin`) — A Python package installed in the container that implements the MLflow `BaseDeploymentClient` interface. It handles artifact resolution, file transfer to the Triton model repository, and model load/unload operations via the Triton HTTP client.
-
-2. **MLflow adapter model** (`mlflow_model`) — A Triton Python backend model with two versions loaded at server startup. Version 1 handles deployment operations; Version 2 handles monitoring operations. Both receive requests through custom HTTP routes.
-
-3. **Custom HTTP routes** — The Triton HTTP server exposes two additional endpoints registered by the server's C++ layer:
-   - `POST /v2/mlflow_deploy` — Routes to `mlflow_model` version 1 (deployment operations)
-   - `POST /v2/mlflow_monitor` — Routes to `mlflow_model` version 2 (monitoring operations)
-
-The adapter models use a shared `config.pbtxt` with a single `MLFLOW_REQUEST` input tensor (BYTES, shape [1]) and a single `MLFLOW_RESPONSE` output tensor (BYTES, shape [1]). Each request body is a JSON-encoded operation payload. The HTTP layer strips the KServe v2 envelope and returns only the raw JSON payload, so clients do not need to parse a KServe response wrapper.
-
-### Ports and environment variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `TRITON_URL` | `localhost:8000` (deployment plugin); `http://localhost:8000` (monitor adapter) | Triton HTTP endpoint. The deployment plugin strips any `http://` scheme prefix internally; the monitor adapter passes the value as-is to the HTTP client. Set this explicitly to avoid ambiguity. |
-| `TRITON_MODEL_REPO` | *(required)* | Filesystem path to the user model repository. Must point to the same directory that was passed as one of the `--model-repository` flags. |
-| `MLFLOW_TRACKING_URI` | `http://localhost:5000` | MLflow tracking server URI. Used by both the monitor adapter and the deployment plugin when logging metrics or resolving model URIs. |
+| Feature | Description |
+|---------|-------------|
+| **MLflow Experiment Tracking** | An MLflow tracking server runs alongside Triton in the same container. Use standard MLflow APIs and the MLflow UI to log parameters, metrics, and artifacts, and to register models. See [Experiment Tracking](#experiment-tracking). |
+| **MLflow Model Deployment** | Deploy registered MLflow models to Triton and manage their lifecycle (create, update, delete, list, get, predict) through the `/v2/mlflow_deploy` HTTP API . See [MLflow Model Deployment](#mlflow-model-deployment). |
+| **MLflow Model Monitoring** | Collect Triton inference statistics and log them to MLflow experiments, either once or continuously in the background, through the `/v2/mlflow_monitor` HTTP API. See [Model Monitoring using MLflow](#model-monitoring-using-mlflow). |
 
 ## Configuration and Startup
 
 ### Prerequisites
 
-- The container image includes the `mlflow-triton` plugin package and the `mlflow` server binary.
-- Pass `-e ENABLE_MLFLOW="true"` to enable automatic startup of the MLflow server and auto-configuration of the `mlflow_model` adapter.
-- Triton must be started with `--model-control-mode=explicit` so that `load_model` / `unload_model` API calls work.
+- Set `-e ENABLE_MLFLOW="true"` in the `podman run` command to enable the MLflow integration.
+- Experiment tracking and monitoring are supported with all Triton model control modes. For model deployment, Triton must be started with `--model-control-mode=explicit` so that `load_model` / `unload_model` API calls work.
 - Mount a host directory to `/mlflow` to persist the MLflow SQLite database (`mlflow.db`) and artifacts across container restarts.
-- `TRITON_MODEL_REPO` specifies the model repository directory inside the container where MLflow-deployed models and artifacts are stored and served by Triton (e.g., `/models`). This must match the directory passed to Triton's `--model-repository` flag.
+- `MLFLOW_MODEL_DEPLOY_REPO` specifies the model repository directory inside the container where MLflow-deployed models are stored and served by Triton (e.g., `/models`). This must match the directory passed to Triton's `--model-repository` flag.
 
 ### Single-container startup (recommended)
 
@@ -1911,7 +1884,7 @@ podman run -d \
   -p 8002:8002 \
   -v $PWD/models:/models:z \
   -v $PWD/mlflow:/mlflow:z \
-  -e TRITON_MODEL_REPO=/models \
+  -e MLFLOW_MODEL_DEPLOY_REPO=/models \
   -e ENABLE_MLFLOW="true" \
   <image_id_or_tag> \
   tritonserver \
@@ -1932,29 +1905,56 @@ podman run -d \
 | `-p 8002:8002` | Expose the Triton Prometheus metrics endpoint. |
 | `-v $PWD/models:/models:z` | Bind-mount the host `models/` directory to `/models` inside the container. The `:z` flag relabels the mount for SELinux-enforcing systems; omit it on non-SELinux hosts. |
 | `-v $PWD/mlflow:/mlflow:z` | Bind-mount the host `mlflow/` directory to `/mlflow` inside the container to persist the SQLite database and artifacts. |
-| `-e TRITON_MODEL_REPO=/models` | Environment variable specifying the model repository directory where MLflow-deployed models and configurations are written and loaded by Triton. Must match the user `--model-repository` path. |
-| `-e ENABLE_MLFLOW="true"` | Enables automatic MLflow background server startup and automatically registers the internal MLflow adapter model repository and startup model in Triton. |
+| `-e MLFLOW_MODEL_DEPLOY_REPO=/models` | Environment variable specifying the model repository directory where MLflow-deployed models and configurations are written and loaded by Triton. This must match one of the user `--model-repository` path. |
+| `-e ENABLE_MLFLOW="true"` | Enables MLflow inside the Triton container and starts the MLflow background server on startup. |
 | `--model-repository=/models` | User model repository: your deployed models are written and loaded from here by the plugin. |
 | `--log-verbose=2` | Enable verbose server logging. Useful during initial setup; set to `0` in production to reduce log volume. |
-| `--model-control-mode=explicit` | Disables automatic model polling. Models are loaded and unloaded only via explicit API calls, which is required for the deployment plugin to work correctly. |
+| `--model-control-mode=explicit` | Models are loaded and unloaded only via explicit API calls. Required for MLflow model deployment; experiment tracking and monitoring work with any model control mode. |
 
 > **Persistence:** The MLflow database (`mlflow.db`) and artifacts (`/mlflow/artifacts`) exist only inside the container unless `/mlflow` is bind-mounted to a host directory. The `mlflow-meta.json` tracking file written by each deployment lives in `/models/<name>/`, so it is persisted as long as the `/models` volume is mounted.
 
 > **`MLFLOW_TRACKING_URI` inside the container:** Because both processes run in the same container, the monitor adapter can reach the MLflow server at `http://localhost:5000`. This is the default value of `MLFLOW_TRACKING_URI`, so no additional `-e` flag is needed for single-container deployments.
 >
-> **Changing the MLflow tracking URI or port:** If you start the MLflow server on a different port (e.g. `--port 5001`) or point it to an external tracking server, you **must** pass the updated URI when starting the container:
+> **Changing the MLflow tracking URI or port:** If you start the MLflow server on a different port (e.g. `--port 5001`) or point it to an external tracking server, you **must** pass the updated URI when starting the container. For example, for a tracking server on port `5001`, publish that port and set `MLFLOW_TRACKING_URI`:
 > ```bash
-> -e MLFLOW_TRACKING_URI=http://localhost:5001
+> podman run -d \
+>   --name triton_mlflow \
+>   -p 5001:5001 \
+>   -p 8000:8000 \
+>   -p 8001:8001 \
+>   -p 8002:8002 \
+>   -v $PWD/models:/models:z \
+>   -v $PWD/mlflow:/mlflow:z \
+>   -e MLFLOW_MODEL_DEPLOY_REPO=/models \
+>   -e ENABLE_MLFLOW="true" \
+>   -e MLFLOW_TRACKING_URI=http://localhost:5001 \
+>   <image_id_or_tag> \
+>   tritonserver \
+>     --model-repository=/models \
+>     --log-verbose=2 \
+>     --model-control-mode=explicit
 > ```
+>
+> For an external tracking server, set `-e MLFLOW_TRACKING_URI=http://<mlflow_host>:<port>` instead.
+>
 > The monitor adapter reads `MLFLOW_TRACKING_URI` once at process start. Changing the environment variable after the container is running has no effect — you must restart the container with the correct value set.
 
 ## Experiment Tracking
 
-The MLflow integration uses standard MLflow tracking APIs. Clients set the tracking URI and log parameters, metrics, and artifacts as they would with any MLflow project. Registered model versions can then be deployed to Triton by passing a `models:/` URI to the deployment operations.
+MLflow Experiment Tracking records and organizes your model training work. An MLflow tracking server runs inside the Triton container, with its database and artifacts stored under `/mlflow`. Clients use standard MLflow APIs and the MLflow UI against this server. It provides the following functionality:
+
+- Log parameters, metrics, and artifacts for each run, and group runs into experiments.
+- Compare runs in the MLflow UI.
+- Register models in the MLflow Model Registry, with versions and aliases.
+- Use registered model versions as the source for deployment to Triton.
+
+To use experiment tracking, set the MLflow tracking URI and log your runs as you would with any MLflow project.
 
 ```python
 import mlflow
 
+# For remote experimentation, replace localhost with the hostname, FQDN, or IP
+# address of the machine where the Triton container is running.
 mlflow.set_tracking_uri("http://localhost:5000")
 
 with mlflow.start_run(experiment_id=mlflow.create_experiment("my_experiment")):
@@ -1974,17 +1974,27 @@ client = get_deploy_client("triton")
 client.create_deployment("my_lgbm_model", "models:/my_lgbm_model/1")
 ```
 
-The plugin resolves the model URI (including version aliases such as `models:/my_lgbm_model@champion`) to an integer version number, downloads the artifact from the MLflow artifact store, copies the model files into the Triton model repository under `<TRITON_MODEL_REPO>/<name>/1/`, and calls `triton_client.load_model(name)`.
+You can set an alias (for example, `champion`) on a model version in the MLflow Model Registry and deploy it using that alias, such as `models:/my_lgbm_model@champion`. Triton takes care of resolving the alias to the underlying model version.
 
-## Model Deployment API
+## MLflow Model Deployment
 
-Deployment operations are sent to `POST /v2/mlflow_deploy` as a JSON body with an `"operation"` field.
+MLflow Model Deployment lets you serve models from the MLflow Model Registry on Triton without manually copying files into the model repository. Given an MLflow model URI, it downloads the model artifacts from MLflow, places them in the Triton model repository, loads the model, and waits until it is ready to serve inference requests. It provides the following functionality:
+
+- Create a deployment from a registered model version or alias.
+- Update a deployment to a new model version.
+- Delete a deployment, which unloads the model and removes it from the model repository.
+- List and get deployments created through MLflow.
+- Run inference on a deployed model.
+
+Deployment operations are sent to `/v2/mlflow_deploy` as a JSON body with an `"operation"` field. The `create`, `update`, `delete`, and `predict` operations use `POST`; the `list` and `get` operations use `GET`.
 
 ### Supported operations
 
 #### `create`
 
 Deploy a new model from MLflow to Triton.
+
+> **Note:** The model in MLflow must also contain a `config.pbtxt` in its artifacts before it is deployed to Triton.
 
 ```bash
 curl -X POST http://localhost:8000/v2/mlflow_deploy \
@@ -2004,7 +2014,7 @@ Response:
 **Required fields:** `model_name`, `model_uri`.
 **Optional fields:** `config` (dict, may contain `"ready_timeout"` in seconds, default 60).
 
-The operation: downloads the artifact from MLflow, copies `config.pbtxt` to `<repo>/<name>/` and all other files to `<repo>/<name>/1/`, calls `load_model(name)`, then polls `/v2/models/<name>/ready` until the model is READY or the timeout expires. If `load_model` fails, the copied files are removed (rollback).
+Downloads the artifact from MLflow, copies `config.pbtxt` to `<repo>/<name>/` and all other files to `<repo>/<name>/1/`, loads the model, and then waits until the model is READY or the timeout expires. If loading the model fails, the copied files are removed (rollback).
 
 #### `update`
 
@@ -2042,14 +2052,14 @@ Response:
 {"status": "ok", "deleted": "my_lgbm_model", "model_name": "my_lgbm_model"}
 ```
 
-Calls `unload_model(name)` then removes the entire model directory from the Triton model repository.
+Unloads the model and then removes the entire model directory from the Triton model repository.
 
 #### `list`
 
 List all plugin-managed deployments currently in READY state.
 
 ```bash
-curl -X POST http://localhost:8000/v2/mlflow_deploy \
+curl -X GET http://localhost:8000/v2/mlflow_deploy \
   -H "Content-Type: application/json" \
   -d '{"operation": "list"}'
 ```
@@ -2077,7 +2087,7 @@ Only models that have an `mlflow-meta.json` file in their model directory (i.e. 
 Get information about a specific deployment.
 
 ```bash
-curl -X POST http://localhost:8000/v2/mlflow_deploy \
+curl -X GET http://localhost:8000/v2/mlflow_deploy \
   -H "Content-Type: application/json" \
   -d '{"operation": "get", "model_name": "my_lgbm_model"}'
 ```
@@ -2142,11 +2152,16 @@ The predict operation forwards the request to the deployed model's standard Trit
 - KServe v2 format: `{"inputs": [{"name":..., "shape":..., "datatype":..., "data":...}]}`
 - Plain dict format: `{"IN0": [1.0, 2.0, ...]}` (values converted to `np.ndarray` automatically)
 
-## Monitoring API
+## Model Monitoring using MLflow
 
-Monitoring operations are sent to `POST /v2/mlflow_monitor`.
+MLflow Model Monitoring tracks how deployed models perform on Triton by logging Triton inference statistics to MLflow experiments. It periodically collects the statistics Triton reports for all loaded models, or for a single model, and computes the change (delta) since the previous collection. It then logs those deltas as metrics to an MLflow experiment run, so you can view inference activity over time in the MLflow UI. It provides the following functionality:
 
-The monitor collects Triton inference statistics from `GET /v2/models/stats` (or `GET /v2/models/<name>/stats` for a single model), computes delta values between consecutive collection windows, and logs the resulting metrics to an MLflow experiment run.
+- Collect statistics once and log them as a single MLflow run.
+- Run a continuous background watch that collects and logs statistics at a configurable interval.
+- Stop one or all active background watches.
+- List the active background watches.
+
+Monitoring operations are sent to `/v2/mlflow_monitor`. The `monitor` and `stop` operations use `POST`; the `list` operation uses `GET`. Statistics are read from Triton's `GET /v2/models/stats` endpoint (or `GET /v2/models/<name>/stats` for a single model).
 
 ### Supported operations
 
@@ -2212,9 +2227,7 @@ Each interval, the worker: fetches current stats, computes deltas vs. the previo
 | `experiment_name` | `string` | *(required)* | MLflow experiment name. Created if absent. |
 | `model_name` | `string` | `null` | Filter stats to one model. Omit to collect across all loaded models. |
 | `watch` | `bool` | `false` | `true` for continuous background loop; `false` for a single immediate flush. |
-| `interval` | `number` | `60` | Flush interval in seconds for watch mode. Must be > 0. |
-| `tracking_uri` | `string` | `$MLFLOW_TRACKING_URI` | Override the MLflow tracking URI for this request. |
-| `triton_url` | `string` | `$TRITON_URL` | Override the Triton URL for this request. |
+| `interval` | `number` | `60` | Flush interval in seconds for watch=true mode. Must be > 0. |
 
 #### `stop`
 
@@ -2241,7 +2254,7 @@ Response:
 List all currently active background watch processes.
 
 ```bash
-curl -X POST http://localhost:8000/v2/mlflow_monitor \
+curl -X GET http://localhost:8000/v2/mlflow_monitor \
   -H "Content-Type: application/json" \
   -d '{"operation": "list"}'
 ```
@@ -2273,11 +2286,9 @@ The following metrics are logged to MLflow by each flush window, aggregated acro
 | `error_count` | count | Failed inference requests in the window. |
 | `inference_latency_mean` | ms | Mean end-to-end inference latency (successful requests only). |
 | `queue_latency_mean_ms` | ms | Mean time spent in the request queue. |
-| `compute_latency_mean_ms` | ms | Mean time spent in the compute kernel. |
+| `compute_latency_mean_ms` | ms | Mean time spent in the model compute kernel. |
 
 Latency metrics are only logged when at least one successful inference occurred in the window. All values represent **deltas** within the current flush window, not cumulative totals.
-
-**Note:** Input drift and prediction drift monitoring are not implemented.
 
 ### Background watcher lifecycle
 
@@ -2290,14 +2301,13 @@ Latency metrics are only logged when at least one successful inference occurred 
 
 | Issue | Likely cause | Fix |
 |-------|-------------|-----|
-| `TRITON_MODEL_REPO is not set` | `TRITON_MODEL_REPO` env var missing | `export TRITON_MODEL_REPO=/models` |
+| `MLFLOW_MODEL_DEPLOY_REPO is not set` | `MLFLOW_MODEL_DEPLOY_REPO` env var missing | `export MLFLOW_MODEL_DEPLOY_REPO=/models` |
 | `Cannot reach Triton server` | Triton not running or wrong port | Ensure Triton is up, check `TRITON_URL` |
 | `Model did not become READY within Ns` | Model init failed | Check Triton server logs for backend errors |
 | `Unable to create deployment … already exists` | Model already deployed | Use `update` instead of `create` |
-| `mlflow-triton plugin is not installed` | Package absent | `pip install mlflow-triton` inside the container |
 | `experiment_name is required` | Missing field in JSON body | Add `"experiment_name"` to monitor request |
 | `[monitor] ERROR: log_metrics failed` | MLflow tracking server unavailable | Start `mlflow server`, check `MLFLOW_TRACKING_URI` |
-| `model_uri is required for update_deployment` | Missing `model_uri` | Pass `"model_uri"` in the update request |
+| `model_uri is required for update_deployment` | Missing `model_uri` | Pass `"model_uri"` in the deployment update request |
 
 # Model Validation <a id="model-validation"></a>
 
