@@ -123,7 +123,7 @@ visit our [samples section](#code-samples)
 Launching and maintaining IBM Z Accelerated Triton™ Inference Server revolves
 around official
 
-[quick start](https://github.com/triton-inference-server/server/blob/r24.07/docs/getting_started/quickstart.md)
+[quick start](https://github.com/triton-inference-server/server/blob/r26.05/docs/getting_started/quickstart.md)
 tutorial.
 
 This documentation will cover :
@@ -135,7 +135,7 @@ This documentation will cover :
 ## Creating a Model Repository <a id="create-model-repository"></a>
 
 User can follow the steps describe at
-[model repository](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_repository.md)
+[model repository](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_repository.md)
 to create a model repository. The following steps would launch the Triton
 Inference Server.
 
@@ -431,7 +431,7 @@ of today.
 
 Triton Inference Server supports the deployment of AI models or any logic written in Python via python backend. 
 
-For more details about triton python backend are documented [here](https://github.com/triton-inference-server/python_backend/tree/r24.07?tab=readme-ov-file#user-documentation)
+For more details about triton python backend are documented [here](https://github.com/triton-inference-server/python_backend/tree/r26.05?tab=readme-ov-file#user-documentation)
 
 Format of the python backend model directory looks like below
 
@@ -465,16 +465,16 @@ backend: "python"
 Triton Inference Server exposes some flags to control the execution mode of models through parameters section in the model’s config.pbtxt file.
 
 - **Backend** :
-   Backend parameter must be provided as “python” while utilising Python Backend. For more details related to backend [here](https://github.com/triton-inference-server/backend/blob/r24.07/README.md#backends)
+   Backend parameter must be provided as “python” while utilising Python Backend. For more details related to backend [here](https://github.com/triton-inference-server/backend/blob/r26.05/README.md#backends)
    
    ```
    backend: "python"
    ```
    
 - **Inputs and Outputs:** : 
-    Each model input and output must specify a name, datatype, and shape. The name specified for an input or output tensor must match the name expected by the model. For more details on inputs and output tensors check documentation of Triton Inference server [here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md#inputs-and-outputs)
+    Each model input and output must specify a name, datatype, and shape. The name specified for an input or output tensor must match the name expected by the model. For more details on inputs and output tensors check documentation of Triton Inference server [here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md#inputs-and-outputs)
     
-For more options see [Model Configuration](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md#model-configuration).
+For more options see [Model Configuration](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md#model-configuration).
     
 Using the Python backend in Triton is especially useful for deploying custom
 models or models developed with specific libraries that are not natively
@@ -642,16 +642,16 @@ backend: "onnxmlir"
 #### Configuration Parameters:
 
 - **Backend** :
-   Backend parameter must be provided as “onnxmlir” while utilising ONNX-MLIR Backend. For more details related to backend [here](https://github.com/triton-inference-server/backend/blob/r24.07/README.md)
+   Backend parameter must be provided as “onnxmlir” while utilising ONNX-MLIR Backend. For more details related to backend [here](https://github.com/triton-inference-server/backend/blob/r26.05/README.md)
    
    ```
    backend: "onnxmlir"
    ```
    
 - **Inputs and Outputs:** : 
-    Each model input and output must specify a name, datatype, and shape. The name specified for an input or output tensor must match the name expected by the model. For more details on inputs and output tensors check documentation of Triton Inference server [here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md#inputs-and-outputs)
+    Each model input and output must specify a name, datatype, and shape. The name specified for an input or output tensor must match the name expected by the model. For more details on inputs and output tensors check documentation of Triton Inference server [here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md#inputs-and-outputs)
     
-For more options see [Model Configuration](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md).
+For more options see [Model Configuration](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md).
 
 NOTE: Multiple versions are supported, only positive values as version model are supported
 
@@ -760,7 +760,7 @@ This backend supports importing tree ensembles models that were trained with oth
 ### Backend Usage Information
 In Order to deploy any model on Triton Inference Server, one should have a model repository and Model configuration ready. 
 
-Model Configuration: The model configuration  ```(config.pbtxt)``` in Triton Inference Server defines metadata, optimization settings, and customised  parameters for each model. This configuration ensures models are served with optimal performance and tailored behaviour.For more details [Model Configuration](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md).
+Model Configuration: The model configuration  ```(config.pbtxt)``` in Triton Inference Server defines metadata, optimization settings, and customised  parameters for each model. This configuration ensures models are served with optimal performance and tailored behaviour.For more details [Model Configuration](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md).
 
 ### Models Repository
 Like all Triton backends, models deployed via the Snap ML C++ Backend make use of a specially laid-out "model repository" directory containing at least one serialized model and a "config.pbtxt" configuration file.
@@ -898,12 +898,12 @@ backend: "ibmsnapml"
     
 - **Inputs and Outputs:** :
     Each model input and output must specify a name, datatype, and shape( for more details on
-    inputs and output tensors check documentation of Triton Inference server [here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md#model-configuration)).The name specified for an input or output tensor must match the name
+    inputs and output tensors check documentation of Triton Inference server [here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md#model-configuration)).The name specified for an input or output tensor must match the name
     expected by the model. An input shape indicates the shape of an input tensor expected by the model and by Triton inference request. An output
     shape indicates the shape of an output tensor produced by the model and returned by Triton in response to an inference request. Both input and output
     shape must have rank greater-or-equal-to 1, that is, the empty shape [ ] is not allowed.In case of preprocessing, the data type of Input
-    must be ```TYPE_STRING```and output tensor is ```TYPE_FP64```. For more details on
-    supported tensor data types by Triton Inference server ,vist [here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md#datatypes).
+    must be ```TYPE_STRING``` and output tensor is ```TYPE_FP64```. For more details on
+    supported tensor data types by Triton Inference server, visit [here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md#datatypes).
 
 ### SHAP and LIME Explainability (Snap ML C++ Backend)
 
@@ -1124,7 +1124,7 @@ Note: When providing a different weights path ( as shown in the example above ),
 
 #### Model Configuration:
 
-Every PyTorch Backend model must provide config.pbtxt file describing the model configuration. The model configuration (config.pbtxt) in Triton Inference Server defines metadata, optimization settings, and customised parameters for each model. This configuration ensures models are served with optimal performance and tailored behaviour. For more details [Model Configuration](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md).
+Every PyTorch Backend model must provide config.pbtxt file describing the model configuration. The model configuration (config.pbtxt) in Triton Inference Server defines metadata, optimization settings, and customised parameters for each model. This configuration ensures models are served with optimal performance and tailored behaviour. For more details [Model Configuration](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md).
 
 
 Below is a sample `config.pbtxt` for Python Backend:
@@ -1156,7 +1156,7 @@ Triton Inference Server exposes some flags to control the execution mode of mode
    ```
    
 - **Inputs and Outputs:** : 
-    Each model input and output must specify a name, datatype, and shape. For more details on inputs and output tensors, check the documentation of Triton Inference server [here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md#inputs-and-outputs).
+    Each model input and output must specify a name, datatype, and shape. For more details on inputs and output tensors, check the documentation of Triton Inference server [here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md#inputs-and-outputs).
 
   In case of multiple inputs and multiple outputs, the ```forward``` method of the model class provided in `model.py` must take the inputs in the same sequence as specified in `config.pbtxt` and  must return the outputs in the same sequence as specified in `config.pbtxt`.
     
@@ -1567,7 +1567,7 @@ Detailed and summary reports: Model Analyzer is  able to generate summarized and
 
 QoS (Quality of Service) Constraints: Constraints can help you filter out the Model Analyzer results based on your QoS requirements.
 
-NOTE: If your model requires a custom backend when running on the Triton Inference Server please use either local or remote mode. [here](https://github.com/triton-inference-server/model_analyzer/blob/r24.07/docs/launch_modes.md)
+NOTE: If your model requires a custom backend when running on the Triton Inference Server please use either local or remote mode. [here](https://github.com/triton-inference-server/model_analyzer/blob/r26.05/docs/launch_modes.md)
 
 NOTE: We support only ```KIND_CPU```. Need to pass ```cpu_only: true``` parameter in config.yaml [here](https://github.com/triton-inference-server/model_analyzer/issues/927)
 
@@ -1650,7 +1650,7 @@ efgh
 ```
 
 
-More info about configuration parameters can be found [here](https://github.com/triton-inference-server/model_analyzer/blob/r24.07/docs/config.md)
+More info about configuration parameters can be found [here](https://github.com/triton-inference-server/model_analyzer/blob/r26.05/docs/config.md)
 More info about performance analyzer metrics [here](https://github.com/triton-inference-server/perf_analyzer/blob/main/README.md)
 More info about the real input to be passed for model profiling [here](https://github.com/triton-inference-server/perf_analyzer/blob/main/docs/input_data.md)
 
@@ -1659,9 +1659,9 @@ More info about the real input to be passed for model profiling [here](https://g
 
 result: A csv file which contains all the all the configuration permutation and combination results.  
 
-reports: Summary and detailed HTML report of best 3 configurations of the model. More Info [here](https://github.ibm.com/zosdev/TIS-model_analyzer/blob/r24.07/docs/report.md)
+reports: Summary and detailed HTML report of best 3 configurations of the model. More Info [here](https://github.com/triton-inference-server/model_analyzer/blob/r26.05/docs/report.md)
 
-checkpoints: Model Analyzer will save a checkpoint after all the perf analyzer runs for a given model are complete. More Info [here](https://github.ibm.com/zosdev/TIS-model_analyzer/blob/r24.07/docs/checkpoints.md)
+checkpoints: Model Analyzer will save a checkpoint after all the perf analyzer runs for a given model are complete. More Info [here](https://github.com/triton-inference-server/model_analyzer/blob/r26.05/docs/checkpoints.md)
 
 output_model_repository: A directory contains all the optimal configurations that are experimented.
 
@@ -1694,7 +1694,7 @@ handles changes to the model repository and which protocols and APIs are
 available.
 
 More details about model management can be found
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_management.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_management.md)
 
 ### Model Repository <a id="tis-model-repository-restapi"></a>
 
@@ -1710,7 +1710,7 @@ more model repositories being served by Triton Inference Server.
 
 For more details about the model repository index, load and unload API calls
 please visit the Triton documentation website link
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/protocol/extension_model_repository.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/protocol/extension_model_repository.md)
 
 ### Model Configuration <a id="tis-model-config-restapi"></a>
 
@@ -1720,7 +1720,7 @@ GET `v2/models/${MODEL_NAME}[/versions/${MODEL_VERSION}]/config`
 
 For more details about the model configuration API calls please visit the Triton
 documentation website link
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/protocol/extension_model_configuration.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/protocol/extension_model_configuration.md)
 
 ### Custom Model Configuration
 
@@ -1728,7 +1728,7 @@ The Triton Inference Server allows multiple configuration files for the same mod
 
 Ex: ```--model-config-name=preprocessing```
 
-This option tells Triton to use the configuration named preprocessing (without including the .pbtxt extension). By doing this, you can seamlessly switch between different configurations for the same model, such as configurations for preprocessing, batching, or inference settings, without modifying the model repository itself. For more details check [here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/model_configuration.md?plain=1#L324)
+This option tells Triton to use the configuration named preprocessing (without including the .pbtxt extension). By doing this, you can seamlessly switch between different configurations for the same model, such as configurations for preprocessing, batching, or inference settings, without modifying the model repository itself. For more details check [here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/model_configuration.md?plain=1#L230)
 
 
 ### Model Metadata <a id="tis-model-metadata-restapi"></a>
@@ -1784,7 +1784,7 @@ reports “classification” in the extensions field of its Server Metadata.
 
 For more details about the classification API calls please visit the Triton
 documentation website link
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/protocol/extension_classification.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/protocol/extension_classification.md)
 
 - Binary data \* `POST /v2/models/<model_name>/infer`. The binary tensor
   data extension allows Triton Inference Server to support tensor data
@@ -1792,7 +1792,7 @@ documentation website link
 
 For more details about the binary data please visit the Triton documentation
 website link
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/protocol/extension_binary_data.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/protocol/extension_binary_data.md)
 
 ## Metrics Collection <a id="tis-metrics-restapi"></a>
 
@@ -1803,7 +1803,7 @@ GET `/metrics`
 
 For more details about the metrics collections please visit the Triton
 documentation website link
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/metrics.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/metrics.md)
 
 ## Traces <a id="tis-traces-restapi"></a>
 
@@ -1816,7 +1816,7 @@ POST `v2[/models/${MODEL_NAME}]/trace/setting`
 
 For more details about the trace API calls please visit the Triton documentation
 website link
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/protocol/extension_trace.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/protocol/extension_trace.md)
 
 ## Statistics <a id="tis-statistics-restapi"></a>
 
@@ -1824,7 +1824,7 @@ GET `v2/models[/${MODEL_NAME}[/versions/${MODEL_VERSION}]]/stats`
 
 For more details about the statistics API calls please visit the Triton
 documentation website link
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/protocol/extension_statistics.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/protocol/extension_statistics.md)
 
 ## Server Metadata <a id="tis-server-metadata-restapi"></a>
 
@@ -2393,7 +2393,7 @@ for previous executed inference requests and sent as response if new inference
 request hits cache.
 
 For more details about the Triton response cache is documented
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/user_guide/response_cache.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/user_guide/response_cache.md)
 
 ## Repository agent (checksum_repository_agent)
 
@@ -2402,7 +2402,7 @@ decryption, conversion, or similar operations when a model is loaded.
 
 For more details about the Repository agent(checksum_repository_agent) is
 documented
-[here](https://github.com/triton-inference-server/server/blob/r24.07/docs/customization_guide/repository_agents.md)
+[here](https://github.com/triton-inference-server/server/blob/r26.05/docs/customization_guide/repository_agents.md)
 
 ## Version policy
 
@@ -2706,7 +2706,7 @@ releases do not happen according to a fixed schedule.
 ## Q: Where can I get the IBM Z Accelerated for NVIDIA Triton™ Inference Server container image? <!--markdownlint-disable-line MD013 -->
 
 Please visit this link
-[here](https://ibm.github.io/ibm-z-oss-hub/containers/ibmz-accelerated-for-triton-serving.html).
+[here](https://ibm.github.io/ibm-z-oss-hub/containers/ibmz-accelerated-for-nvidia-triton-inference-server.html).
 Or read the section titled
 [Downloading the IBM Z Accelerated for NVIDIA Triton™ Inference Server container image](#container).<!--markdownlint-disable-line MD013 -->
 
